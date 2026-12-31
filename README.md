@@ -78,8 +78,6 @@ POSTGRES_PASSWORD=local-development-only SPRING_PROFILES_ACTIVE=demo ./mvnw spri
 
 # Terminal 2, from repository root
 cd frontend
-# Only needed until the initial CI-generated package-lock.json is committed:
-npm install --package-lock-only --ignore-scripts
 npm ci
 npm run dev
 ```
@@ -100,11 +98,11 @@ docker compose up --build -d --wait --wait-timeout 300
 
 Playwright runs the full demo stack in desktop (1280×800) and mobile (390×844) Chromium projects. Each project covers the UI reserve → organizer pickup → member return flow, inline conflict recovery, overdue recovery suppression, and horizontal-overflow checks. Fixtures create unique synthetic test items; tests do not depend on the same demo slot remaining unused.
 
-## CI and initial dependency lock
+## CI and dependency lock
 
-[GitHub Actions](https://github.com/Vinayk393/toolcrib/actions/workflows/ci.yml) runs backend tests, frontend ESLint/typecheck/build, and the real Compose/Playwright workflow. Reports, traces on failures, and the resolved frontend lockfile are uploaded as artifacts.
+[GitHub Actions](https://github.com/Vinayk393/toolcrib/actions/workflows/ci.yml) runs backend tests, frontend ESLint/typecheck/build, and the real Compose/Playwright workflow. Reports and failure traces/screenshots are uploaded as artifacts. The pinned Playwright version runs on Ubuntu 24.04; backend/frontend verification uses ubuntu-latest.
 
-The sandbox cannot resolve npm dependencies, so no invented lockfile is committed. On the first CI run, the frontend job creates a genuine `package-lock.json`, runs `npm ci` plus frontend checks, and **only after those checks pass** commits the initial lock to main with `chore: lock verified frontend dependencies`. It uses a normal push (never force), only on pushes or manual workflow runs on main, never for pull requests. After that, CI uses the committed lock without regenerating it. If repository policy blocks the initial bot push, download the `frontend-lock` artifact or generate the lock locally, verify it, and commit it normally. Docker also supports the initial lockless checkout; subsequent builds use npm ci.
+A genuine `frontend/package-lock.json` was resolved and committed by the first successful frontend CI validation. All frontend installs, including Docker, now use `npm ci`. CI has read-only repository permissions and does not modify source or regenerate the lock. To update dependencies deliberately, edit package.json, regenerate the lock locally, and verify the result before committing both files.
 
 ## Verification status
 

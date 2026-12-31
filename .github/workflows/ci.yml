@@ -43,19 +43,11 @@ jobs:
           path: backend/target/surefire-reports
   frontend:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Resolve initial lock only when absent
-        working-directory: frontend
-        run: |
-          if [ ! -f package-lock.json ]; then
-            npm install --package-lock-only --ignore-scripts
-          fi
       - name: Install, lint, typecheck, and build
         id: frontend
         working-directory: frontend
@@ -73,16 +65,6 @@ jobs:
         with:
           name: frontend-lock
           path: frontend/package-lock.json
-      - name: Commit initial verified dependency lock
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        run: |
-          if ! git ls-files --error-unmatch frontend/package-lock.json >/dev/null 2>&1; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add frontend/package-lock.json
-            git commit -m 'chore: lock verified frontend dependencies'
-            git push origin HEAD:main
-          fi
   e2e:
     needs: [backend, frontend]
     # Match the Ubuntu release supported by the pinned Playwright browsers.

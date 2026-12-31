@@ -1,9 +1,7 @@
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package*.json ./
-# The first CI run resolves and commits the missing lockfile. Local builds also
-# support that initial checkout; subsequent builds use npm ci with its lock.
-RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+RUN npm ci
 COPY . .
 ARG BACKEND_INTERNAL_URL=http://backend:8080
 ENV BACKEND_INTERNAL_URL=$BACKEND_INTERNAL_URL
