@@ -1,0 +1,26 @@
+name: Check hosted Railway backend
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/hosted-backend.yml
+      - scripts/check-hosted-backend.mjs
+permissions:
+  contents: read
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check public HTTPS health and catalog
+        id: probe
+        env:
+          BACKEND_INTERNAL_URL: https://backend-production-276da582.up.railway.app
+        run: node scripts/check-hosted-backend.mjs
+      - name: 'Hosted backend result: ${{ steps.probe.outputs.summary }}'
+        if: always()
+        run: echo 'This read-only check does not verify Vercel rewrites or session handoffs.'

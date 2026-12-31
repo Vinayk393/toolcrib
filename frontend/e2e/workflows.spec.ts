@@ -4,7 +4,7 @@ async function signIn(page: Page, organizer = false) {
   await page.goto("/login");
   await page.getByLabel("Email", { exact: true }).fill(organizer ? "organizer@demo.local" : "member@demo.local");
   await page.getByLabel("Password", { exact: true }).fill(organizer ? "DemoOrg!2026" : "DemoMember!2026");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.locator("form").getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Equipment schedule" })).toBeVisible();
 }
 async function mutate(context: BrowserContext, path: string, data: unknown) {

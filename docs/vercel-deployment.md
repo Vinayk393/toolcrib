@@ -7,11 +7,28 @@ The Next.js frontend deploys to Vercel. The existing Java/Spring Boot process an
 Use the actual public HTTPS **origin** of the hosted Spring Boot service, without `/api` or `/api/v1`. Verify it before importing the frontend:
 
 ```sh
-curl --fail https://YOUR_BACKEND_HOST/api/v1/health
-curl --fail https://YOUR_BACKEND_HOST/api/v1/equipment
+curl --fail https://backend-production-276da582.up.railway.app/api/v1/health
+curl --fail https://backend-production-276da582.up.railway.app/api/v1/equipment
 ```
 
-These placeholders are instructions, not a claimed hosted service. Health should return `{"status":"ok"}`; equipment should return the public catalog. The backend needs its existing PostgreSQL connection and Flyway migrations. For the synthetic recruiter demo, activate `SPRING_PROFILES_ACTIVE=demo`. Set `SESSION_COOKIE_SECURE=true` on the HTTPS deployment, including when using the demo profile. If the host terminates TLS before the Java process, set `SERVER_FORWARD_HEADERS_STRATEGY=framework` using the host's trusted ingress. Session state is in memory: use one backend replica or configure shared session storage/stickiness. Do not put database credentials in frontend variables.
+This Railway origin was supplied by the project owner. The read-only hosted-backend workflow verifies its actual health/catalog responses. Health should return `{"status":"ok"}`; equipment should return the public catalog. The backend needs its existing PostgreSQL connection and Flyway migrations. For the synthetic recruiter demo, activate `SPRING_PROFILES_ACTIVE=demo`. Set `SESSION_COOKIE_SECURE=true` on the HTTPS deployment, including when using the demo profile. If the host terminates TLS before the Java process, set `SERVER_FORWARD_HEADERS_STRATEGY=framework` using the host's trusted ingress. Session state is in memory: use one backend replica or configure shared session storage/stickiness. Do not put database credentials in frontend variables.
+
+## Supplied backend setting
+
+```text
+BACKEND_INTERNAL_URL=https://backend-production-276da582.up.railway.app
+```
+
+This is the server-side Vercel environment value; it has not been set in the user's Vercel account by this repository commit.
+
+From an authenticated Vercel CLI, the prepared frontend can also be published with:
+
+```sh
+cd frontend
+npx vercel deploy --prod --build-env BACKEND_INTERNAL_URL=https://backend-production-276da582.up.railway.app --env BACKEND_INTERNAL_URL=https://backend-production-276da582.up.railway.app
+```
+
+The CLI may prompt you to sign in/link a project. Use the existing Toolcrib repository/project and the frontend directory, rather than creating another Git repository. Never paste a Vercel access token into chat. The caller must have Vercel account access; committing configuration does not publish the site.
 
 ## Vercel import
 
