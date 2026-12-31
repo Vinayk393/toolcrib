@@ -30,7 +30,7 @@ class SecurityConfig {
         http.csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                 .csrfTokenRequestHandler(new SpaCsrfHandler()))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/v1/auth/csrf", "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
+                .requestMatchers("/api/v1/health", "/api/v1/auth/csrf", "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
                 .requestMatchers("/api/v1/organizer/**", "/api/v1/maintenance/**").hasRole("ORGANIZER")
                 .anyRequest().authenticated())
             .exceptionHandling(errors -> errors

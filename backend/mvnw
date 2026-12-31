@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+base=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+url=$(sed -n 's/^distributionUrl=//p' "$base/.mvn/wrapper/maven-wrapper.properties")
+cache="${MAVEN_USER_HOME:-$HOME/.m2}/wrapper/dists/apache-maven-3.9.9"
+if [ ! -x "$cache/bin/mvn" ]; then
+  temp=$(mktemp -d)
+  trap 'rm -rf "$temp"' EXIT HUP INT TERM
+  curl --fail --location --retry 3 "$url" -o "$temp/maven.tar.gz"
+  curl --fail --location --retry 3 "$url.sha512" -o "$temp/checksum"
+  expected=$(tr -d ' \n\r' < "$temp/checksum")
+  printf '%s  %s\n' "$expected" "$temp/maven.tar.gz" | sha512sum -c -
+  tar -xzf "$temp/maven.tar.gz" -C "$temp"
+  mkdir -p "$(dirname "$cache")"
+  mv "$temp/apache-maven-3.9.9" "$cache"
+fi
+exec "$cache/bin/mvn" -f "$base/pom.xml" "$@"

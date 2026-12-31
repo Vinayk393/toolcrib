@@ -9,6 +9,18 @@ import org.springframework.web.bind.annotation.*;
 
 @RestControllerAdvice
 class ApiErrors {
+    @ExceptionHandler(ApiProblem.class)
+    ResponseEntity<Map<String, Object>> problem(ApiProblem ex) {
+        Map<String,Object> body = new java.util.LinkedHashMap<>(ex.details);
+        body.put("code",ex.code); body.put("message",ex.getMessage());
+        return ResponseEntity.status(ex.status).body(body);
+    }
+    @ExceptionHandler({org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+        org.springframework.http.converter.HttpMessageNotReadableException.class})
+    ResponseEntity<Map<String,String>> malformed(Exception ex) {
+        return ResponseEntity.badRequest().body(Map.of("code","VALIDATION_ERROR","message","Check request parameters and JSON values."));
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<Map<String, String>> integrity(DataIntegrityViolationException ex) {
         Throwable cause = ex;
