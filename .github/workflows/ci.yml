@@ -85,7 +85,8 @@ jobs:
           fi
   e2e:
     needs: [backend, frontend]
-    runs-on: ubuntu-latest
+    # Match the Ubuntu release supported by the pinned Playwright browsers.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -108,8 +109,18 @@ jobs:
         if: failure()
         run: echo 'See the Compose build output and container diagnostics.'
       - name: Install browser tests
+        id: browsers
         working-directory: frontend
-        run: npm ci && npx playwright install --with-deps chromium
+        shell: bash
+        run: |
+          set +e
+          (npm ci && npx playwright install --with-deps chromium) 2>&1 | tee browser-install.log
+          result=${PIPESTATUS[0]}
+          echo "diagnostic=$(tail -45 browser-install.log | tr '\n' ' ' | cut -c1-2800)" >> "$GITHUB_OUTPUT"
+          exit "$result"
+      - name: 'Browser install diagnostic: ${{ steps.browsers.outputs.diagnostic }}'
+        if: failure()
+        run: echo 'See the browser dependency installation output.'
       - name: Desktop and mobile workflows
         id: browser
         working-directory: frontend
