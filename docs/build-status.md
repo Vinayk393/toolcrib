@@ -28,3 +28,7 @@ No user notifications, equipment reassignment editor, lost-item resolution, iden
 ## Observed external verification
 
 Run https://github.com/Vinayk393/toolcrib/actions/runs/52922419259 verified implementation commit 09cc9df. Backend: 15 tests, 0 failures/errors/skips and 30 domain assertions. Frontend lint/typecheck/build passed. Compose built all services and reported healthy. Playwright: 4 passed in 12.4 seconds across desktop and mobile. These are CI observations, not sandbox runs or pilot metrics.
+
+## Vercel publication and refreshed UI
+
+Live frontend https://toolcrib-gilt.vercel.app/ and Railway origin https://backend-production-276da582.up.railway.app are verified. Full-stack CI run 52926530375 passed 15 backend tests and 6 refreshed desktop/mobile scenarios. Hosted run 52927016959 verified frontend/thumbnail/API HTTP 200, real CSRF/login, Secure/HttpOnly session retention, and logout (subsequent /auth/me HTTP 401) without changing live bookings. See verification.md for complete evidence and scope.

@@ -2,6 +2,8 @@
 
 ![Toolcrib equipment scheduling product illustration](frontend/public/toolcrib-cover.png)
 
+**[Live demo](https://toolcrib-gilt.vercel.app/)** · [Deployment guide](docs/vercel-deployment.md)
+
 An equipment checkout and reservation ledger for a lab, makerspace, or club. Java 21 / Spring Boot 3.5, PostgreSQL 16, and Next.js 16 with a same-origin session-based API.
 
 ## Run the complete demo
@@ -108,7 +110,7 @@ A genuine `frontend/package-lock.json` was resolved and committed by the first s
 
 ## Verification status
 
-**GitHub Actions passed** for implementation commit `09cc9df`: [verified run](https://github.com/Vinayk393/toolcrib/actions/runs/52922419259).
+**GitHub Actions passed** for the public-preview/visual-picker update at `766fbf8`: [current verified run](https://github.com/Vinayk393/toolcrib/actions/runs/52926530375). The [original implementation run](https://github.com/Vinayk393/toolcrib/actions/runs/52922419259) is retained as historical evidence.
 
 | Check | Observed result in Actions |
 | --- | --- |
@@ -118,7 +120,7 @@ A genuine `frontend/package-lock.json` was resolved and committed by the first s
 | Overdue, pickup windows, constraints, session/CSRF/RBAC/ownership | Passed, including real cookie login/logout |
 | Frontend | npm ci, ESLint, TypeScript, and Next.js production build passed |
 | Docker | Compose configuration passed; all three services built and became healthy |
-| Browser | 4 passed (12.4s): both workflows on desktop 1280×800 and mobile 390×844 |
+| Browser | 6 passed (13.6s): handoff, conflict/overdue recovery, and public one-click demo on desktop 1280×800 and mobile 390×844 |
 
 This establishes the checked workflows in CI, not production reliability or a real-group pilot. See [verification details](docs/verification.md) for the commands and scope.
 
@@ -130,4 +132,4 @@ No real group pilot has been run. No borrower adoption, time-saving, reliability
 
 ## Vercel hosting
 
-The Next.js frontend can deploy from the `frontend` root with `BACKEND_INTERNAL_URL` set to a separately hosted HTTPS Spring Boot origin. The Java process and PostgreSQL do not move into the Vercel frontend deployment. See [deployment instructions](docs/vercel-deployment.md). No live Vercel URL is claimed until a deployment and its end-to-end checks are verified.
+The Next.js frontend can deploy from the `frontend` root with `BACKEND_INTERNAL_URL` set to a separately hosted HTTPS Spring Boot origin. The Java process and PostgreSQL do not move into the Vercel frontend deployment. See [deployment instructions](docs/vercel-deployment.md). Live frontend: **https://toolcrib-gilt.vercel.app/**. Railway health/catalog and the Vercel HTTPS proxy, thumbnail, CSRF, Secure/HttpOnly session, and logout were verified in Actions. The updated UI suite passed all 6 desktop/mobile scenarios; see [current verification](docs/verification.md).

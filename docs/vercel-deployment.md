@@ -19,7 +19,7 @@ This Railway origin was supplied by the project owner. The read-only hosted-back
 BACKEND_INTERNAL_URL=https://backend-production-276da582.up.railway.app
 ```
 
-This is the server-side Vercel environment value; it has not been set in the user's Vercel account by this repository commit.
+The owner configured this value in Vercel. The resulting live frontend is https://toolcrib-gilt.vercel.app/. Its public API proxy and HTTPS session flow were verified.
 
 From an authenticated Vercel CLI, the prepared frontend can also be published with:
 
@@ -61,6 +61,14 @@ PLAYWRIGHT_BASE_URL=https://YOUR_ACTUAL_FRONTEND_HOST npm run test:e2e
 
 Use a synthetic demo database: the E2E suite creates test equipment and reservations.
 
-## Publication status
+## Verified publication
 
-Deployment configuration, social thumbnail, and instructions are source artifacts. They do not mean a Vercel deployment exists. A live-demo link should be added only after Vercel returns the deployment hostname and its health/auth/handoff checks pass. The thumbnail is a branded product illustration, not a captured application screenshot.
+- Frontend: **https://toolcrib-gilt.vercel.app/**
+- Backend: **https://backend-production-276da582.up.railway.app**
+- [Railway health/catalog check](https://github.com/Vinayk393/toolcrib/actions/runs/52926530347): HTTP 200, health ok, 8 catalog items.
+- [Live Vercel check](https://github.com/Vinayk393/toolcrib/actions/runs/52927016959): frontend, thumbnail, health/catalog proxy, CSRF, demo login, session retention, and logout passed. The session cookie was Secure and HttpOnly; /auth/me returned 401 after logout.
+- [Updated CI](https://github.com/Vinayk393/toolcrib/actions/runs/52926530375): 15 backend tests, frontend checks, healthy Compose stack, and 6 desktop/mobile browser scenarios passed.
+
+The owner performed the Vercel account import/deployment; the agent prepared source and verified the deployed site through Actions. Hosted verification read the catalog and used only an ephemeral demo login/logout session; it did not mutate live equipment or bookings. The full handoff and conflict workflows ran against the isolated CI demo database.
+
+The thumbnail is a branded product illustration, not a captured application screenshot. The GitHub Featured Projects card now links to the verified live frontend.
