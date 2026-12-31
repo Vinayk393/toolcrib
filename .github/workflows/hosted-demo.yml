@@ -1,0 +1,30 @@
+name: Check live Vercel demo
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/hosted-demo.yml
+      - frontend/scripts/check-hosted-demo.mjs
+permissions:
+  contents: read
+jobs:
+  hosted:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install API test client
+        working-directory: frontend
+        run: npm ci
+      - name: Verify deployed frontend, proxy, CSRF and session
+        id: probe
+        working-directory: frontend
+        env:
+          SITE_URL: https://toolcrib-gilt.vercel.app
+        run: node scripts/check-hosted-demo.mjs
+      - name: 'Live demo result: ${{ steps.probe.outputs.summary }}'
+        if: always()
+        run: echo 'This check only reads catalog data and signs in/out of a synthetic demo session.'
