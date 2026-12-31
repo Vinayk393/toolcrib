@@ -34,9 +34,9 @@ test("reserve, organizer pickup, and member return", async ({ browser, page, bas
   try {
     await signIn(orgPage, true); const item = await testItem(organizer);
     await signIn(page); await reserveDialog(page, item.name);
-    await page.getByLabel("Start", { exact: true }).fill(local(new Date(Date.now() - 60000)));
-    await page.getByLabel("End", { exact: true }).fill(local(new Date(Date.now() + 3600000)));
-    await page.getByLabel("Purpose", { exact: true }).fill("Browser test handoff");
+    await page.getByRole("button", { name: "Start now", exact: true }).click();
+    await page.getByRole("radiogroup", { name: "Duration", exact: true }).getByRole("radio", { name: "1h", exact: true }).click();
+    await page.getByRole("textbox", { name: /Purpose/ }).fill("Browser test handoff");
     await page.getByRole("button", { name: "Confirm reservation" }).click();
     await expect(page.getByRole("dialog")).not.toBeVisible();
     await page.getByRole("link", { name: "My reservations", exact: true }).click();
@@ -54,20 +54,35 @@ test("inline overlap recovery and overdue suppression", async ({ browser, page, 
   const organizer = await browser.newContext({ baseURL }); const orgPage = await organizer.newPage();
   try {
     await signIn(orgPage, true); const item = await testItem(organizer); await signIn(page);
-    const start = new Date(Date.now() + 3600000), end = new Date(Date.now() + 7200000);
+    const start = new Date(); start.setDate(start.getDate() + 1); start.setHours(10, 0, 0, 0);
+    const end = new Date(start.getTime() + 3600000);
     const created = await mutate(page.context(), "/reservations", { equipmentId: item.id, startAt: start.toISOString(), endAt: end.toISOString(), purpose: "Conflict fixture" });
     expect(created.status()).toBe(201);
     await reserveDialog(page, item.name);
-    await page.getByLabel("Start", { exact: true }).fill(local(start)); await page.getByLabel("End", { exact: true }).fill(local(end));
+    await page.getByLabel("Choose another date", { exact: true }).fill(local(start).split("T")[0]);
+    await page.getByRole("radiogroup", { name: "Duration", exact: true }).getByRole("radio", { name: "1h", exact: true }).click();
+    await page.getByRole("radiogroup", { name: "Start time", exact: true }).getByRole("radio", { name: /^10:00\s*AM$/ }).click();
+    const selectionBefore = await page.locator(".selection-summary").textContent();
     await page.getByRole("button", { name: "Confirm reservation" }).click();
     await expect(page.getByRole("dialog").getByRole("alert")).toContainText("already reserved");
     await expect(page.getByRole("button", { name: "Try next available time" })).toBeVisible();
     await page.getByRole("button", { name: "Try next available time" }).click();
-    await expect(page.getByLabel("Start", { exact: true })).not.toHaveValue(local(start));
+    await expect(page.locator(".selection-summary")).not.toHaveText(selectionBefore ?? "");
     await noOverflow(page); await page.getByRole("button", { name: "Close reservation" }).click();
     await reserveDialog(page, "Wireless Mic Kit");
     await expect(page.getByRole("dialog")).toContainText("Overdue — return pending");
     await expect(page.getByRole("button", { name: "Try next available time" })).toHaveCount(0);
     await noOverflow(page);
   } finally { await organizer.close(); }
+});
+
+test("public schedule and one-click member demo", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Equipment schedule" })).toBeVisible();
+  await expect(page.getByTestId("equipment-card").first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "Demo access" })).toContainText("Public preview");
+  await page.getByRole("button", { name: "Try as Member", exact: true }).click();
+  await expect(page.getByRole("link", { name: "My reservations", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Demo access" })).toHaveCount(0);
+  await noOverflow(page);
 });

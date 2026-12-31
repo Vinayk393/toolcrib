@@ -146,7 +146,8 @@ class ReservationConcurrencyIntegrationTest {
         assertNotNull(second);
     }
     @Test void authenticationCsrfRbacAndOwnership() throws Exception {
-        assertEquals(401,mvc.perform(get("/api/v1/equipment")).andReturn().getResponse().getStatus());
+        assertEquals(200,mvc.perform(get("/api/v1/equipment")).andReturn().getResponse().getStatus());
+        assertEquals(401,mvc.perform(get("/api/v1/auth/me")).andReturn().getResponse().getStatus());
         assertEquals(403,mvc.perform(post("/api/v1/reservations").with(user("member@demo.local")).contentType("application/json").content(request(NOW,NOW.plusSeconds(60)))).andReturn().getResponse().getStatus());
         assertEquals(403,mvc.perform(post("/api/v1/reservations").with(user("member@demo.local")).with(csrf().useInvalidToken()).contentType("application/json").content(request(NOW,NOW.plusSeconds(60)))).andReturn().getResponse().getStatus());
         assertEquals(403,mvc.perform(get("/api/v1/organizer/pickups").with(user("member@demo.local").roles("MEMBER"))).andReturn().getResponse().getStatus());
@@ -158,6 +159,12 @@ class ReservationConcurrencyIntegrationTest {
         var calendar=mvc.perform(get("/api/v1/calendar").param("start",NOW.toString()).param("end",NOW.plusSeconds(86400).toString()).with(user("organizer@demo.local").roles("MEMBER"))).andReturn();
         assertNull(body(calendar).path("reservations").get(0).get("borrower"));
         assertTrue(body(calendar).path("reservations").get(0).path("purpose").isNull());
+        var publicCalendar=mvc.perform(get("/api/v1/calendar").param("start",NOW.toString()).param("end",NOW.plusSeconds(86400).toString())).andReturn();
+        assertEquals(200,publicCalendar.getResponse().getStatus());
+        var publicBooking=body(publicCalendar).path("reservations").get(0);
+        assertTrue(publicBooking.path("purpose").isNull());
+        assertFalse(publicBooking.has("borrower"));
+        assertFalse(publicBooking.path("mine").asBoolean());
     }
     @Test void databaseConstraintNamesMapToSafeErrors() throws Exception {
         var duplicate=mvc.perform(post("/api/v1/auth/register").with(csrf()).contentType("application/json")
