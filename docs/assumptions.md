@@ -15,3 +15,5 @@ These policies are proposals, not validated organizer requirements.
 A late return makes physical availability unknown. Never promise a next free time while an overdue item remains checked out. Maintenance overlaps confirmed or checked-out reservations without deleting them. Pickup must be denied for any active maintenance overlapping the reservation.
 
 The maximum loan setting must be checked under the equipment lock. Account registration must always assign MEMBER; only a trusted administrative process can assign ORGANIZER.
+
+Booking creation accepts start times up to five minutes in the past to support an immediate handoff despite clock/UI minute rounding; the end must remain in the future. Existing reservation/window equipment IDs are immutable through the API. Deleting an equipment item archives it and preserves history; active reservations must be resolved first. These are additional v1 assumptions pending organizer validation.

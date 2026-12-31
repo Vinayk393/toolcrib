@@ -16,5 +16,3 @@ server:
   error:
     include-message: never
     include-stacktrace: never
-app:
-  seed-demo: ${APP_SEED_DEMO:false}
