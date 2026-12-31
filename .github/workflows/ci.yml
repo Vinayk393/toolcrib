@@ -20,8 +20,18 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Unit and real PostgreSQL integration tests
+        id: tests
         working-directory: backend
-        run: ./mvnw --batch-mode test
+        shell: bash
+        run: |
+          set +e
+          ./mvnw --batch-mode test 2>&1 | tee backend.log
+          result=${PIPESTATUS[0]}
+          echo "diagnostic=$(grep '\[ERROR\]' backend.log | head -8 | tr '\n' ' ' | cut -c1-1800)" >> "$GITHUB_OUTPUT"
+          exit "$result"
+      - name: 'Backend diagnostic: ${{ steps.tests.outputs.diagnostic }}'
+        if: failure()
+        run: echo 'See the test output and backend-test-reports artifact.'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -43,8 +53,18 @@ jobs:
             npm install --package-lock-only --ignore-scripts
           fi
       - name: Install, lint, typecheck, and build
+        id: frontend
         working-directory: frontend
-        run: npm ci && npm run lint && npm run typecheck && npm run build
+        shell: bash
+        run: |
+          set +e
+          (npm ci && npm run lint && npm run typecheck && npm run build) 2>&1 | tee frontend.log
+          result=${PIPESTATUS[0]}
+          echo "diagnostic=$(tail -45 frontend.log | tr '\n' ' ' | cut -c1-2400)" >> "$GITHUB_OUTPUT"
+          exit "$result"
+      - name: 'Frontend diagnostic: ${{ steps.frontend.outputs.diagnostic }}'
+        if: failure()
+        run: echo 'See the frontend validation output.'
       - uses: actions/upload-artifact@v4
         with:
           name: frontend-lock
