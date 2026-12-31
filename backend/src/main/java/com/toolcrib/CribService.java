@@ -39,8 +39,11 @@ public class CribService {
     static Timestamp ts(Instant value) { return Timestamp.from(value); }
     static UUID uuid(Object value) { return UUID.fromString(value.toString()); }
     static Instant time(Map<String, Object> row, String key) { return (Instant) row.get(key); }
-    boolean organizer(Authentication auth) { return auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ORGANIZER")); }
-    UUID actor(Authentication auth) { return uuid(one("SELECT id FROM users WHERE email = ?", auth.getName()).get("id")); }
+    boolean organizer(Authentication auth) { return auth != null && auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ORGANIZER")); }
+    UUID actor(Authentication auth) {
+        if (auth == null || !auth.isAuthenticated() || "anonymousUser".equals(auth.getPrincipal())) return null;
+        return uuid(one("SELECT id FROM users WHERE email = ?", auth.getName()).get("id"));
+    }
     void requireOrganizer(Authentication auth) {
         if (!organizer(auth)) throw new ApiProblem(403, "FORBIDDEN", "Organizer access is required.");
     }
@@ -116,7 +119,7 @@ public class CribService {
         var bookings = rows(RESERVATIONS+" WHERE r.status IN ('CONFIRMED','CHECKED_OUT') AND (r.start_at<? AND r.end_at>? OR r.status='CHECKED_OUT' AND r.end_at<?) ORDER BY r.start_at",ts(end),ts(start),ts(clock.instant()));
         for (var b: bookings) {
             var owner = one("SELECT user_id FROM reservations WHERE id=?",b.get("id"));
-            boolean own = user.equals(owner.get("userId")); b.put("mine",own);
+            boolean own = user != null && user.equals(owner.get("userId")); b.put("mine",own);
             if (!admin && !own) b.put("purpose",null);
             decorateReservation(b);
         }
