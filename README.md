@@ -1,5 +1,7 @@
 # Toolcrib
 
+![Toolcrib equipment scheduling product illustration](frontend/public/toolcrib-cover.png)
+
 An equipment checkout and reservation ledger for a lab, makerspace, or club. Java 21 / Spring Boot 3.5, PostgreSQL 16, and Next.js 16 with a same-origin session-based API.
 
 ## Run the complete demo
@@ -125,3 +127,7 @@ Inside the Codex sandbox, POM XML, JSON/YAML, shell syntax, lock consistency, tr
 ## Pilot Status
 
 No real group pilot has been run. No borrower adoption, time-saving, reliability, or performance metrics are claimed. Organizer policies are working assumptions pending validation; see [assumptions](docs/assumptions.md), [discovery questions](docs/organizer-discovery.md), and [feedback log](docs/feedback-log.md).
+
+## Vercel hosting
+
+The Next.js frontend can deploy from the `frontend` root with `BACKEND_INTERNAL_URL` set to a separately hosted HTTPS Spring Boot origin. The Java process and PostgreSQL do not move into the Vercel frontend deployment. See [deployment instructions](docs/vercel-deployment.md). No live Vercel URL is claimed until a deployment and its end-to-end checks are verified.
