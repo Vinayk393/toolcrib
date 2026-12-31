@@ -178,6 +178,9 @@ class ReservationConcurrencyIntegrationTest {
         assertEquals("CONFLICT",DatabaseConflicts.code("23505","unexpected_constraint"));
         assertEquals("CONFLICT",DatabaseConflicts.code("23P01","uq_users_email"));
     }
+    // csrf() request postprocessors replace the shared filter's repository with a test wrapper.
+    // Rebuild the context so this test exercises the real cookie repository independently.
+    @org.springframework.test.annotation.DirtiesContext(methodMode = org.springframework.test.annotation.DirtiesContext.MethodMode.BEFORE_METHOD)
     @Test void realSessionLoginAndSpaCookieCsrf() throws Exception {
         var tokenResult=mvc.perform(get("/api/v1/auth/csrf")).andReturn();
         var cookie=tokenResult.getResponse().getCookie("XSRF-TOKEN");assertNotNull(cookie);

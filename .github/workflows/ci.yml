@@ -28,7 +28,11 @@ jobs:
           ./mvnw --batch-mode test 2>&1 | tee backend.log
           result=${PIPESTATUS[0]}
           echo "diagnostic=$(grep '\[ERROR\]' backend.log | head -8 | tr '\n' ' ' | cut -c1-1800)" >> "$GITHUB_OUTPUT"
+          echo "summary=$(grep -E 'Tests run:|PASS:|BUILD SUCCESS|BUILD FAILURE' backend.log | tail -6 | tr '\n' ' ' | cut -c1-1800)" >> "$GITHUB_OUTPUT"
           exit "$result"
+      - name: 'Backend result: ${{ steps.tests.outputs.summary }}'
+        if: always()
+        run: echo 'See the backend test reports for case details.'
       - name: 'Backend diagnostic: ${{ steps.tests.outputs.diagnostic }}'
         if: failure()
         run: echo 'See the test output and backend-test-reports artifact.'
@@ -92,13 +96,33 @@ jobs:
           name: frontend-lock
           path: frontend
       - name: Compose configuration and healthy full stack
-        run: docker compose config --quiet && docker compose up --build -d --wait --wait-timeout 300
+        id: stack
+        shell: bash
+        run: |
+          set +e
+          (docker compose config --quiet && docker compose up --build -d --wait --wait-timeout 300) 2>&1 | tee stack.log
+          result=${PIPESTATUS[0]}
+          echo "diagnostic=$(tail -35 stack.log | tr '\n' ' ' | cut -c1-2400)" >> "$GITHUB_OUTPUT"
+          exit "$result"
+      - name: 'Stack diagnostic: ${{ steps.stack.outputs.diagnostic }}'
+        if: failure()
+        run: echo 'See the Compose build output and container diagnostics.'
       - name: Install browser tests
         working-directory: frontend
         run: npm ci && npx playwright install --with-deps chromium
       - name: Desktop and mobile workflows
+        id: browser
         working-directory: frontend
-        run: npm run test:e2e
+        shell: bash
+        run: |
+          set +e
+          npm run test:e2e 2>&1 | tee browser.log
+          result=${PIPESTATUS[0]}
+          echo "diagnostic=$(tail -65 browser.log | tr '\n' ' ' | cut -c1-3200)" >> "$GITHUB_OUTPUT"
+          exit "$result"
+      - name: 'Browser result: ${{ steps.browser.outputs.diagnostic }}'
+        if: always()
+        run: echo 'See the browser-test-results artifact for traces and screenshots.'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
