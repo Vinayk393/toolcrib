@@ -191,4 +191,33 @@ class ReservationConcurrencyIntegrationTest {
         var fresh=refresh.getResponse().getCookie("XSRF-TOKEN");assertNotNull(fresh);
         assertEquals(200,mvc.perform(post("/api/v1/auth/logout").session(session).cookie(fresh).header("X-XSRF-TOKEN",fresh.getValue())).andReturn().getResponse().getStatus());
     }
+    @Test void maintenanceResolutionRestoresBookingAndPickup() throws Exception {
+        UUID id=booking(NOW,NOW.plusSeconds(3600));
+        var created=mvc.perform(post("/api/v1/maintenance").with(user("organizer@demo.local").roles("ORGANIZER")).with(csrf())
+            .contentType("application/json").content(json.writeValueAsString(Map.of("equipmentId",ITEM,"startAt",NOW.toString(),"endAt",NOW.plusSeconds(7200).toString(),"reason","Inspection")))).andReturn();
+        assertEquals(201,created.getResponse().getStatus());
+        var affected=body(created).path("affectedReservations");
+        assertEquals(1,affected.size());assertTrue(affected.get(0).path("maintenanceConflict").asBoolean());
+        assertEquals("member@demo.local",affected.get(0).path("borrower").path("email").asText());
+        assertEquals("EQUIPMENT_IN_MAINTENANCE",body(action(id,"pickup","organizer@demo.local","ORGANIZER")).path("code").asText());
+        String window=body(created).path("window").path("id").asText();
+        assertEquals(200,mvc.perform(post("/api/v1/maintenance/"+window+"/resolve").with(user("organizer@demo.local").roles("ORGANIZER")).with(csrf())).andReturn().getResponse().getStatus());
+        var mine=mvc.perform(get("/api/v1/reservations/mine").with(user("member@demo.local"))).andReturn();
+        assertFalse(body(mine).get(0).path("maintenanceConflict").asBoolean());
+        assertEquals(200,action(id,"pickup","organizer@demo.local","ORGANIZER").getResponse().getStatus());
+    }
+    @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
+    @Test void demoSeederIsIdempotentAndHasRequiredFixtures() {
+        db.execute("TRUNCATE maintenance_windows,reservations,equipment,users CASCADE");
+        var seeder=new DemoSeeder(db,new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(),clock);
+        var template=new org.springframework.transaction.support.TransactionTemplate(transactions);
+        template.executeWithoutResult(status->seeder.run(null));
+        template.executeWithoutResult(status->seeder.run(null));
+        assertEquals(8,db.queryForObject("SELECT count(*) FROM equipment",Integer.class));
+        assertEquals(3,db.queryForObject("SELECT count(*) FROM users",Integer.class));
+        assertEquals(5,db.queryForObject("SELECT count(*) FROM reservations",Integer.class));
+        assertEquals(1,db.queryForObject("SELECT count(*) FROM reservations WHERE status='CHECKED_OUT' AND end_at<?",Integer.class,CribService.ts(NOW)));
+        assertEquals(1,db.queryForObject("SELECT count(*) FROM maintenance_windows m JOIN equipment e ON e.id=m.equipment_id WHERE e.asset_tag='PRT-01' AND m.status='ACTIVE'",Integer.class));
+    }
+
 }

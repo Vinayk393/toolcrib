@@ -191,6 +191,10 @@ public class CribService {
         UUID id=UUID.randomUUID();
         db.update("INSERT INTO maintenance_windows(id,equipment_id,start_at,end_at,reason,created_by) VALUES (?,?,?,?,?,?)",id,input.equipmentId(),ts(input.startAt()),ts(input.endAt()),input.reason(),actor(auth));
         var affected=rows(RESERVATIONS+" WHERE r.equipment_id=? AND r.status IN ('CONFIRMED','CHECKED_OUT') AND r.start_at<? AND r.end_at>?",input.equipmentId(),ts(input.endAt()),ts(input.startAt()));
+        for (var row : affected) {
+            row.put("borrower", one("SELECT u.display_name,u.email FROM users u JOIN reservations r ON u.id=r.user_id WHERE r.id=?", row.get("id")));
+            decorateReservation(row);
+        }
         return Map.of("window",one("SELECT * FROM maintenance_windows WHERE id=?",id),"affectedReservations",affected);
     }
     @Transactional
