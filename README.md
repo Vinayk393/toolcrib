@@ -94,7 +94,7 @@ docker compose up --build -d --wait --wait-timeout 300
 (cd frontend && npx playwright install --with-deps chromium && npm run test:e2e)
 ```
 
-`ReservationConcurrencyIntegrationTest` uses Testcontainers **real PostgreSQL 16**, MockMvc HTTP handling, and a controlled Clock. Its assertions require exactly 1 created booking, 11 named overlap conflicts, and 1 active row in the 12-thread race. A separate booking/maintenance race runs five times and accepts only serialized, explicitly flagged outcomes. Other cases cover overdue availability/physical checkout, pickup window boundaries, half-open ranges and released slots, database safety-net errors, authentication, CSRF, RBAC, ownership, real session login/logout, maintenance resolution, and idempotent demo seeding. These are **test expectations, not observed passing results**.
+`ReservationConcurrencyIntegrationTest` uses Testcontainers **real PostgreSQL 16**, MockMvc HTTP handling, and a controlled Clock. Its assertions require exactly 1 created booking, 11 named overlap conflicts, and 1 active row in the 12-thread race. A separate booking/maintenance race runs five times and accepts only serialized, explicitly flagged outcomes. Other cases cover overdue availability/physical checkout, pickup window boundaries, half-open ranges and released slots, database safety-net errors, authentication, CSRF, RBAC, ownership, real session login/logout, maintenance resolution, and idempotent demo seeding. These assertions passed in the GitHub Actions run linked below; they were not executed inside the Codex sandbox.
 
 Playwright runs the full demo stack in desktop (1280×800) and mobile (390×844) Chromium projects. Each project covers the UI reserve → organizer pickup → member return flow, inline conflict recovery, overdue recovery suppression, and horizontal-overflow checks. Fixtures create unique synthetic test items; tests do not depend on the same demo slot remaining unused.
 
@@ -106,12 +106,21 @@ A genuine `frontend/package-lock.json` was resolved and committed by the first s
 
 ## Verification status
 
-Written implementation is ready for external verification, **not claimed production-ready or test-passing**. Inside the Codex sandbox:
+**GitHub Actions passed** for implementation commit `09cc9df`: [verified run](https://github.com/Vinayk393/toolcrib/actions/runs/52922419259).
 
-- POM XML and JSON/YAML structures were statically checked; shell scripts and whitespace were checked.
-- Java runtime exists, but javac, Maven, and Docker are absent. The domain-check command failed at `javac: not found`.
-- Maven Central/npm download requests returned 403; offline npm resolution failed with ENOTCACHED. Backend compilation, Testcontainers, ESLint, TypeScript/Next builds, Docker smoke tests, and Playwright have **not passed or executed successfully** here.
-- Inspect Actions for actual results; no CI pass is claimed in this README.
+| Check | Observed result in Actions |
+| --- | --- |
+| Maven / PostgreSQL Testcontainers | 15 tests, 0 failures, 0 errors, 0 skipped; 30 domain assertions |
+| 12-thread reservation race | Assertions passed: 1 × 201, 11 × 409 RESERVATION_OVERLAP, 1 active row |
+| Booking/maintenance race | All 5 repeated cases passed with no unflagged conflict |
+| Overdue, pickup windows, constraints, session/CSRF/RBAC/ownership | Passed, including real cookie login/logout |
+| Frontend | npm ci, ESLint, TypeScript, and Next.js production build passed |
+| Docker | Compose configuration passed; all three services built and became healthy |
+| Browser | 4 passed (12.4s): both workflows on desktop 1280×800 and mobile 390×844 |
+
+This establishes the checked workflows in CI, not production reliability or a real-group pilot. See [verification details](docs/verification.md) for the commands and scope.
+
+Inside the Codex sandbox, POM XML, JSON/YAML, shell syntax, lock consistency, transactional lock coverage, and whitespace were statically checked. That sandbox has a Java runtime but no javac, Maven, or Docker; dependency requests returned 403 and offline npm resolution failed ENOTCACHED. Java compilation, container tests, frontend build/lint, and browser verification were therefore performed **on GitHub Actions**, not claimed as sandbox executions.
 
 ## Pilot Status
 
