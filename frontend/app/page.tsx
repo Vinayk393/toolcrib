@@ -2,25 +2,24 @@
 import { useCallback, useEffect, useState } from "react";
 import { Camera, CircuitBoard, Wrench, Mic, ChevronLeft, ChevronRight } from "lucide-react";
 import { api, stamp, type Equipment, type Calendar, type Reservation } from "@/lib/api";
+import { useQuery } from "@/lib/useQuery";
 import ReserveDialog from "@/components/ReserveDialog";
 import ReservationCard from "@/components/ReservationCard";
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 function weekStart(date: Date) { const d = new Date(date); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); d.setHours(0, 0, 0, 0); return d; }
 function categoryIcon(category: string) { return category === "Photography" ? Camera : category === "Audio" ? Mic : category === "Electronics" || category === "Computing" ? CircuitBoard : Wrench; }
 export default function EquipmentPage() {
-  const [items, setItems] = useState<Equipment[]>([]), [selected, setSelected] = useState<string>("");
-  const [calendar, setCalendar] = useState<Calendar>({ reservations: [], maintenance: [] });
-  const [mine, setMine] = useState<Reservation[]>([]); const [search, setSearch] = useState(""); const [category, setCategory] = useState("");
+  const [selectedId, setSelected] = useState("");
+  const [search, setSearch] = useState(""); const [category, setCategory] = useState("");
   const [week, setWeek] = useState(() => weekStart(new Date())); const [now, setNow] = useState(() => new Date());
-  const [modal, setModal] = useState<{ item: Equipment; start?: Date } | null>(null); const [error, setError] = useState(""); const [loaded, setLoaded] = useState(false);
-  const refresh = useCallback(async () => {
-    try {
-      const end = new Date(week); end.setDate(end.getDate() + 7);
-      const [equipment, slots, reservations] = await Promise.all([api<Equipment[]>("/equipment"), api<Calendar>(`/calendar?start=${encodeURIComponent(week.toISOString())}&end=${encodeURIComponent(end.toISOString())}`), api<Reservation[]>("/reservations/mine")]);
-      setItems(equipment); setCalendar(slots); setMine(reservations); setSelected(old => old || equipment[0]?.id || ""); setError(""); setLoaded(true);
-    } catch (e) { setError(e instanceof Error ? e.message : "Could not load equipment."); }
+  const [modal, setModal] = useState<{ item: Equipment; start?: Date } | null>(null);
+  const load = useCallback(() => {
+    const end = new Date(week); end.setDate(end.getDate() + 7);
+    return Promise.all([api<Equipment[]>("/equipment"), api<Calendar>(`/calendar?start=${encodeURIComponent(week.toISOString())}&end=${encodeURIComponent(end.toISOString())}`), api<Reservation[]>("/reservations/mine")]);
   }, [week]);
-  useEffect(() => { void refresh(); }, [refresh]);
+  const { data, error, loaded, refresh } = useQuery(load);
+  const items = data?.[0] ?? []; const calendar = data?.[1] ?? { reservations: [], maintenance: [] }; const mine = data?.[2] ?? [];
+  const selected = selectedId || items[0]?.id || "";
   useEffect(() => { const timer = setInterval(() => setNow(new Date()), 30000); return () => clearInterval(timer); }, []);
   const visible = items.filter(e => `${e.name} ${e.assetTag}`.toLowerCase().includes(search.toLowerCase()) && (!category || e.category === category));
   const item = items.find(e => e.id === selected); const days = DAYS.map((name, i) => { const date = new Date(week); date.setDate(date.getDate() + i); return { name, date }; });
